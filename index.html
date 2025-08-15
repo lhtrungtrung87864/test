@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Cờ Tướng — Full (Board embedded)</title>
+<style>
+  :root{ --cell-size:64px; --board-width:calc(var(--cell-size)*9); font-family: "Segoe UI", Roboto, Arial, sans-serif; }
+  body{ padding:16px; background:#efe9e0; color:#111; }
+  h1{ margin:0 0 12px 0; font-size:20px; }
+  .controls { display:flex; gap:8px; align-items:center; margin-bottom:12px; flex-wrap:wrap; }
+  button, select, input { padding:6px 8px; border:1px solid #aaa; border-radius:6px; background:#fff; }
+  .wrap { display:flex; gap:16px; align-items:flex-start; }
+  .board-wrap { width:var(--board-width); position:relative; }
+  .board-bg { width:100%; height:calc(var(--cell-size)*10); background-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAiAAAAwwCAYAAABx9U8/AAAACXBIWXMAAAsTAAALEwEAmpwYAAAgAElEQVR4nOy9W5QlVZX+f9v5uZ8m5v1y3bW0s2zYtJ0mKQp6S1aYlgo4pE1V6JExo4YY6qJbGgAEy4Qh8GgA4q0Q0qkqrgmY0IRgiBoqAQoYlVYsqwru1t7v3fP3z3fM7O7vT3f2xvX33e7/7u9/37n3nPOd5yZr72nR0dGRhYWFhYWGg0f//+7v/9+9u3b99+7d+6cKFSvXr1Wq1Wq3bt1qamrKzs7O7u7t7e3tSUlJ4eHh2dnZ0dHRsbGxgYGCAgICQkJCAgIABCQkI8Pjw+fn5+Pj4uLi4GBgYODg4Pj4+MjIyEhISFhYWFhYVFRUVBQUGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGCUqf7iQAAABJRU5ErkJggg==");
+    background-size: cover; border-radius:8px; box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+  }
+  .grid { position:absolute; top:0; left:0; width:100%; height:100%; display:grid; grid-template-columns:repeat(9,1fr); grid-template-rows:repeat(10,1fr); }
+  .cell { border:0; box-sizing:border-box; width:100%; height:100%; display:flex; align-items:center; justify-content:center; position:relative; cursor:pointer; }
+  .cell.highlight { outline: 3px solid rgba(59,130,246,0.25); border-radius:8px; }
+  .dot { position:absolute; width:12px; height:12px; border-radius:50%; bottom:8px; background:rgba(16,185,129,0.8); }
+  .last-from { position:absolute; top:6px; left:6px; font-size:12px; color:#4b4b4b; }
+  .last-to { position:absolute; bottom:6px; right:6px; font-size:12px; color:#4b4b4b; }
+  .piece-img { width:56px; height:56px; pointer-events:none; user-select:none; }
+  .sidebar { width:320px; padding:12px; border-radius:8px; background:#fff; box-shadow:0 2px 10px rgba(0,0,0,0.08); }
+  .info-row { margin-bottom:8px; }
+  .small { font-size:13px; color:#333; }
+  .footer-note { margin-top:12px; font-size:12px; color:#666; }
+  textarea { width:100%; height:80px; }
+</style>
+</head>
+<body>
+  <h1>Cờ Tướng — dùng ảnh bàn cờ bạn cung cấp</h1>
+
+  <div class="controls">
+    <label>Mode:
+      <select id="mode">
+        <option value="pvp">2 người (chung máy)</option>
+        <option value="pve">Chơi với máy</option>
+      </select>
+    </label>
+
+    <label id="aiColorLabel" style="display:none">AI màu:
+      <select id="aiColor">
+        <option value="b">Đen (máy)</option>
+        <option value="r">Đỏ (máy)</option>
+      </select>
+    </label>
+
+    <label id="aiLevelLabel" style="display:none">Mức độ:
+      <select id="aiLevel">
+        <option value="easy">Dễ</option>
+        <option value="medium">Trung bình</option>
+        <option value="hard">Khó</option>
+      </select>
+    </label>
+
+    <label>Thời gian (phút):
+      <input id="timeMin" type="number" min="0" value="5" style="width:72px" />
+    </label>
+
+    <button id="btnStart">Bắt đầu / Reset</button>
+    <button id="btnPause">Tạm dừng</button>
+    <button id="btnUndo">Undo</button>
+    <button id="btnRedo">Redo</button>
+  </div>
+
+  <div class="wrap">
+    <div class="board-wrap">
+      <div id="boardBg" class="board-bg"></div>
+      <div id="grid" class="grid" aria-hidden="false"></div>
+      <div style="margin-top:8px; font-size:13px;" class="small">Cách đi: click chọn quân → click ô đích. Máy đi tự động khi là lượt máy.</div>
+    </div>
+
+    <div class="sidebar">
+      <div class="info-row"><strong>Lượt:</strong> <span id="turnText">Đỏ</span></div>
+      <div class="info-row"><strong>Thời gian:</strong></div>
+      <div class="info-row small">Đỏ: <span id="timeRed">5:00</span></div>
+      <div class="info-row small">Đen: <span id="timeBlack">5:00</span></div>
+
+      <div style="margin-top:8px" class="info-row"><strong>Trạng thái:</strong><div id="status" class="small">Đang chờ</div></div>
+
+      <div style="margin-top:6px" class="info-row">
+        <button id="btnSave">Lưu (localStorage)</button>
+        <button id="btnLoad">Tải (localStorage)</button>
+      </div>
+      <div class="info-row">
+        <button id="btnExport">Export JSON</button>
+        <button id="btnImport">Import JSON</button>
+      </div>
+
+      <div style="margin-top:8px" class="info-row">
+        <strong>Import JSON:</strong>
+        <textarea id="importBox" placeholder='Dán JSON ván chơi vào đây rồi nhấn Import'></textarea>
+      </div>
+
+      <div class="footer-note">
+        AI đơn giản: Dễ — random; Trung bình — greedy; Khó — minimax nông. <br>
+        Ảnh bàn cờ được nhúng trong file để bạn chỉ cần 1 file duy nhất.
+      </div>
+    </div>
+  </div>
+
+<script>
+/* ---------- piece SVG generator (data URIs) ---------- */
+function makePieceSvgDataUri(type, color){
+  const charMap = { 'G':'将','A':'士','E':'相','H':'馬','R':'車','C':'炮','S':'兵' };
+  const fill = color==='r' ? '#ffecec' : '#f0f0f0';
+  const stroke = color==='r' ? '#b91c1c' : '#222';
+  const textColor = color==='r' ? '#b91c1c' : '#222';
+  const svg = `<?xml version='1.0'?><svg xmlns='http://www.w3.org/2000/svg' width='112' height='112' viewBox='0 0 112 112'>\
+    <defs><filter id='s' x='-20%' y='-20%' width='140%' height='140%'><feDropShadow dx='0' dy='2' stdDeviation='3' flood-color='#000' flood-opacity='0.2'/></filter></defs>\
+    <g filter='url(#s)'><circle cx='56' cy='56' r='48' fill='${fill}' stroke='${stroke}' stroke-width='4'/></g>\
+    <text x='50%' y='58%' dominant-baseline='middle' text-anchor='middle' font-size='44' font-family='serif' fill='${textColor}'>${charMap[type] || type}</text>\
+  </svg>`;
+  return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+}
+
+/* sound (WebAudio) */
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+function playMoveSound(){ try { const o = audioCtx.createOscillator(); const g = audioCtx.createGain(); o.type='sine'; o.frequency.value=700; g.gain.setValueAtTime(0.0001,audioCtx.currentTime); g.gain.exponentialRampToValueAtTime(0.12,audioCtx.currentTime+0.01); g.gain.exponentialRampToValueAtTime(0.0001,audioCtx.currentTime+0.25); o.connect(g); g.connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime+0.28); } catch(e){} }
+
+/* game code (same logic as discussed earlier) */
+function initialBoard(){
+  const b = Array.from({length:10}, ()=> Array(9).fill(null));
+  const p = (t,c)=>({ type:t, color:c });
+  b[0][0]=p('R','b'); b[0][1]=p('H','b'); b[0][2]=p('E','b'); b[0][3]=p('A','b'); b[0][4]=p('G','b'); b[0][5]=p('A','b'); b[0][6]=p('E','b'); b[0][7]=p('H','b'); b[0][8]=p('R','b');
+  b[2][1]=p('C','b'); b[2][7]=p('C','b');
+  b[3][0]=p('S','b'); b[3][2]=p('S','b'); b[3][4]=p('S','b'); b[3][6]=p('S','b'); b[3][8]=p('S','b');
+  b[9][0]=p('R','r'); b[9][1]=p('H','r'); b[9][2]=p('E','r'); b[9][3]=p('A','r'); b[9][4]=p('G','r'); b[9][5]=p('A','r'); b[9][6]=p('E','r'); b[9][7]=p('H','r'); b[9][8]=p('R','r');
+  b[7][1]=p('C','r'); b[7][7]=p('C','r');
+  b[6][0]=p('S','r'); b[6][2]=p('S','r'); b[6][4]=p('S','r'); b[6][6]=p('S','r'); b[6][8]=p('S','r');
+  return b;
+}
+function cloneBoard(b){ return b.map(r=>r.map(c=> c ? {...c} : null)); }
+function inBounds(x,y){ return x>=0 && x<9 && y>=0 && y<10; }
+function inPalace(x,y,color){ if (color==='r') return x>=3 && x<=5 && y>=7 && y<=9; return x>=3 && x<=5 && y>=0 && y<=2; }
+
+function generateMoves(b,x,y){
+  const piece = b[y][x]; if (!piece) return [];
+  const type = piece.type, color = piece.color; const moves=[];
+  if (type==='R'){ const dirs=[[1,0],[-1,0],[0,1],[0,-1]]; for (const [dx,dy] of dirs){ let nx=x+dx, ny=y+dy; while(inBounds(nx,ny)){ if (!b[ny][nx]) moves.push([nx,ny]); else { if (b[ny][nx].color!==color) moves.push([nx,ny]); break; } nx+=dx; ny+=dy; } } }
+  else if (type==='C'){ const dirs=[[1,0],[-1,0],[0,1],[0,-1]]; for (const [dx,dy] of dirs){ let nx=x+dx, ny=y+dy; while(inBounds(nx,ny) && !b[ny][nx]){ moves.push([nx,ny]); nx+=dx; ny+=dy; } if (inBounds(nx,ny)){ nx+=dx; ny+=dy; while(inBounds(nx,ny)){ if (b[ny][nx]){ if (b[ny][nx].color!==color) moves.push([nx,ny]); break; } nx+=dx; ny+=dy; } } } }
+  else if (type==='H'){ const jumps=[[1,2],[2,1],[-1,2],[-2,1],[1,-2],[2,-1],[-1,-2],[-2,-1]]; for (const [dx,dy] of jumps){ let leg; if (Math.abs(dx)===2) leg=[x+dx/2,y]; else leg=[x,y+dy/2]; if (!inBounds(leg[0],leg[1]) || b[leg[1]][leg[0]]) continue; const nx=x+dx, ny=y+dy; if (inBounds(nx,ny) && (!b[ny][nx] || b[ny][nx].color!==color)) moves.push([nx,ny]); } }
+  else if (type==='E'){ const diags=[[2,2],[2,-2],[-2,2],[-2,-2]]; for (const [dx,dy] of diags){ const eyeX=x+dx/2, eyeY=y+dy/2; const nx=x+dx, ny=y+dy; if (!inBounds(nx,ny)) continue; if (b[eyeY][eyeX]) continue; if (color==='r' && ny<5) continue; if (color==='b' && ny>4) continue; if (!b[ny][nx] || b[ny][nx].color!==color) moves.push([nx,ny]); } }
+  else if (type==='A'){ const diags=[[1,1],[1,-1],[-1,1],[-1,-1]]; for (const [dx,dy] of diags){ const nx=x+dx, ny=y+dy; if (!inBounds(nx,ny)) continue; if (!inPalace(nx,ny,color)) continue; if (!b[ny][nx] || b[ny][nx].color!==color) moves.push([nx,ny]); } }
+  else if (type==='G'){ const orth=[[1,0],[-1,0],[0,1],[0,-1]]; for (const [dx,dy] of orth){ const nx=x+dx, ny=y+dy; if (!inBounds(nx,ny)) continue; if (!inPalace(nx,ny,color)) continue; if (!b[ny][nx] || b[ny][nx].color!==color) moves.push([nx,ny]); } for (let ty=0; ty<10; ty++){ if (ty===y) continue; const p=b[ty][x]; if (p && p.type==='G' && p.color!==color){ const [sy,ey] = y<ty ? [y+1,ty-1] : [ty+1,y-1]; let clear=true; for (let cy=sy; cy<=ey; cy++) if (b[cy][x]) { clear=false; break; } if (clear) moves.push([x,ty]); } } }
+  else if (type==='S'){ const forward = color==='r' ? -1 : 1; const fx=x, fy=y+forward; if (inBounds(fx,fy) && (!b[fy][fx] || b[fy][fx].color!==color)) moves.push([fx,fy]); const crossed = color==='r' ? y<=4 : y>=5; if (crossed){ const sides=[[1,0],[-1,0]]; for (const [dx,dy] of sides){ const nx=x+dx, ny=y+dy; if (inBounds(nx,ny) && (!b[ny][nx] || b[ny][nx].color!==color)) moves.push([nx,ny]); } } }
+  return moves;
+}
+function isInCheck(b,color){
+  let gx=-1,gy=-1; for (let y=0;y<10;y++) for (let x=0;x<9;x++){ const p=b[y][x]; if (p && p.type==='G' && p.color===color){ gx=x; gy=y; } } if (gx===-1) return true;
+  for (let y=0;y<10;y++) for (let x=0;x<9;x++){ const p=b[y][x]; if (p && p.color!==color){ const mv=generateMoves(b,x,y); for (const [mx,my] of mv) if (mx===gx && my===gy) return true; } } return false;
+}
+function legalMoves(b,x,y){ const moves=generateMoves(b,x,y); const piece=b[y][x]; if (!piece) return []; const out=[]; for (const [nx,ny] of moves){ const nb=cloneBoard(b); nb[ny][nx]=nb[y][x]; nb[y][x]=null; if (isInCheck(nb,piece.color)) continue; out.push([nx,ny]); } return out; }
+function applyMoveToBoard(b,from,to){ const nb=cloneBoard(b); const [fx,fy]=from, [tx,ty]=to; const captured = nb[ty][tx] ? {...nb[ty][tx]} : null; nb[ty][tx]=nb[fy][fx]; nb[fy][fx]=null; return { board: nb, captured }; }
+function checkGameResult(b,turnColor){ let reds=false, blacks=false; for (let y=0;y<10;y++) for (let x=0;x<9;x++){ const p=b[y][x]; if (p && p.type==='G'){ if (p.color==='r') reds=true; else blacks=true; } } if (!reds) return {over:true,winner:'b'}; if (!blacks) return {over:true,winner:'r'}; let hasMove=false; for (let y=0;y<10;y++) for (let x=0;x<9;x++){ const p=b[y][x]; if (p && p.color===turnColor){ if (legalMoves(b,x,y).length>0){ hasMove=true; break; } } } if (!hasMove){ if (isInCheck(b,turnColor)) return {over:true,winner: turnColor==='r'?'b':'r', reason:'checkmate'}; return {over:true,winner:null, reason:'stalemate'} } return {over:false}; }
+const pieceValue = { 'G':10000,'R':900,'C':450,'H':350,'E':250,'A':250,'S':100 };
+function evaluate(b,forColor){ let sc=0; for (let y=0;y<10;y++) for (let x=0;x<9;x++){ const p=b[y][x]; if (!p) continue; const v=pieceValue[p.type]||0; sc += (p.color===forColor? v : -v); } return sc; }
+function allLegalMoves(b,color){ const M=[]; for (let y=0;y<10;y++) for (let x=0;x<9;x++){ const p=b[y][x]; if (p && p.color===color){ const lm=legalMoves(b,x,y); for (const m of lm) M.push({from:[x,y], to:m}); } } return M; }
+function aiRandom(b,color){ const m=allLegalMoves(b,color); if (!m.length) return null; return m[Math.floor(Math.random()*m.length)]; }
+function aiGreedy(b,color){ const m=allLegalMoves(b,color); if (!m.length) return null; let best=null,bs=-Infinity; for (const mv of m){ const nb=applyMoveToBoard(b,mv.from,mv.to).board; const s=evaluate(nb,color); if (s>bs){ bs=s; best=mv; } } return best; }
+function aiMinimax(b,color,depth,maximizing=true){ const res = checkGameResult(b,color); if (res.over){ if (res.winner===color) return {value:1000000}; if (res.winner===null) return {value:0}; return {value:-1000000}; } if (depth===0) return { value: evaluate(b,color) }; const side = maximizing ? color : (color==='r'?'b':'r'); const moves = allLegalMoves(b,side); if (!moves.length) return { value: evaluate(b,color) }; if (maximizing){ let val=-Infinity,best=null; for (const m of moves){ const nb=applyMoveToBoard(b,m.from,m.to).board; const child=aiMinimax(nb,color,depth-1,false); if (child.value>val){ val=child.value; best=m; } } return {value:val, move:best}; } else { let val=Infinity,best=null; for (const m of moves){ const nb=applyMoveToBoard(b,m.from,m.to).board; const child=aiMinimax(nb,color,depth-1,true); if (child.value<val){ val=child.value; best=m; } } return {value:val, move:best}; } }
+function aiHard(b,color){ const depth = 2; const res = aiMinimax(b,color,depth,true); return res.move || aiGreedy(b,color) || aiRandom(b,color); }
+
+/* UI and state */
+const gridEl = document.getElementById('grid');
+const modeEl = document.getElementById('mode');
+const aiColorEl = document.getElementById('aiColor');
+const aiLevelEl = document.getElementById('aiLevel');
+const aiColorLabel = document.getElementById('aiColorLabel');
+const aiLevelLabel = document.getElementById('aiLevelLabel');
+const btnStart = document.getElementById('btnStart');
+const btnPause = document.getElementById('btnPause');
+const btnUndo = document.getElementById('btnUndo');
+const btnRedo = document.getElementById('btnRedo');
+const turnText = document.getElementById('turnText');
+const timeRedEl = document.getElementById('timeRed');
+const timeBlackEl = document.getElementById('timeBlack');
+const statusEl = document.getElementById('status');
+const btnSave = document.getElementById('btnSave');
+const btnLoad = document.getElementById('btnLoad');
+const btnExport = document.getElementById('btnExport');
+const btnImport = document.getElementById('btnImport');
+const importBox = document.getElementById('importBox');
+const timeMinEl = document.getElementById('timeMin');
+
+let board, turn, selected, legal, lastMove, result;
+let mode, aiColor, aiLevel;
+let defaultTimeSec, timeLeft, timerInterval, running;
+let moveStack = [], redoStack = [];
+
+const pieceCache = {};
+['G','A','E','H','R','C','S'].forEach(t => {
+  pieceCache['r_'+t] = makePieceSvgDataUri(t,'r');
+  pieceCache['b_'+t] = makePieceSvgDataUri(t,'b');
+});
+
+/* create cells */
+const cells = [];
+function createGrid(){
+  gridEl.innerHTML = '';
+  cells.length = 0;
+  for (let y=0;y<10;y++){
+    for (let x=0;x<9;x++){
+      const div = document.createElement('div');
+      div.className = 'cell';
+      div.dataset.x = x; div.dataset.y = y;
+      div.addEventListener('click', onCellClick);
+      gridEl.appendChild(div);
+      cells.push(div);
+    }
+  }
+}
+
+/* render */
+function render(){
+  for (let y=0;y<10;y++){
+    for (let x=0;x<9;x++){
+      const idx = y*9 + x;
+      const el = cells[idx];
+      el.innerHTML = '';
+      const piece = board[y][x];
+      if (piece){
+        const img = document.createElement('img');
+        img.className = 'piece-img';
+        img.src = pieceCache[piece.color + '_' + piece.type];
+        el.appendChild(img);
+      }
+      if (selected && selected[0]===x && selected[1]===y) el.classList.add('highlight'); else el.classList.remove('highlight');
+      if (legal.some(([lx,ly])=>lx===x && ly===y)){ const dot = document.createElement('div'); dot.className='dot'; el.appendChild(dot); }
+      if (lastMove){
+        if (lastMove.from[0]===x && lastMove.from[1]===y){ const lf = document.createElement('div'); lf.className='last-from'; lf.textContent='●'; el.appendChild(lf); }
+        if (lastMove.to[0]===x && lastMove.to[1]===y){ const lt = document.createElement('div'); lt.className='last-to'; lt.textContent='→'; el.appendChild(lt); }
+      }
+    }
+  }
+  turnText.textContent = turn==='r' ? 'Đỏ' : 'Đen';
+  timeRedEl.textContent = formatTime(timeLeft.r);
+  timeBlackEl.textContent = formatTime(timeLeft.b);
+  statusEl.textContent = result.over ? (result.winner ? (result.winner==='r'?'Đỏ thắng': 'Đen thắng') : `Hòa (${result.reason||''})`) : 'Đang chơi';
+}
+
+/* interaction */
+function onCellClick(e){
+  if (result.over) return;
+  const x = Number(e.currentTarget.dataset.x), y = Number(e.currentTarget.dataset.y);
+  const cellPiece = board[y][x];
+  if (selected){
+    const found = legal.find(([lx,ly])=>lx===x && ly===y);
+    if (found){ doMove(selected,[x,y]); return; }
+    if (cellPiece && cellPiece.color === turn){ selected=[x,y]; legal = legalMoves(board,x,y); render(); return; }
+    selected=null; legal=[]; render(); return;
+  } else {
+    if (cellPiece && cellPiece.color===turn){ selected=[x,y]; legal = legalMoves(board,x,y); render(); return; }
+  }
+}
+
+/* moves */
+function doMove(from,to,options={record:true}){
+  const { board: nb, captured } = applyMoveToBoard(board, from, to);
+  if (options.record){
+    moveStack.push({ from: from.slice(), to: to.slice(), captured: captured ? {...captured} : null, movedPiece: {...board[from[1]][from[0]] }});
+    redoStack = [];
+    saveAuto();
+  }
+  board = nb; lastMove = { from: from.slice(), to: to.slice() }; selected=null; legal=[]; playMoveSound();
+  turn = (turn==='r' ? 'b' : 'r');
+  running = true;
+  const r = checkGameResult(board, turn);
+  if (r.over){ result = r; running=false; stopTimer(); }
+  render();
+  setTimeout(()=> maybeAiMove(), 240);
+}
+
+function undoMove(){ if (!moveStack.length) return; const last = moveStack.pop(); const nb = cloneBoard(board); nb[last.from[1]][last.from[0]] = last.movedPiece ? {...last.movedPiece} : null; nb[last.to[1]][last.to[0]] = last.captured ? {...last.captured} : null; redoStack.push(last); board = nb; lastMove=null; turn = (turn==='r' ? 'b' : 'r'); result={over:false}; running=true; saveAuto(); render(); }
+function redoMove(){ if (!redoStack.length) return; const mv = redoStack.pop(); doMove(mv.from,mv.to,{record:true}); }
+
+/* AI */
+function maybeAiMove(){
+  if (result.over) return;
+  if (mode==='pve' && turn===aiColor){
+    running=false;
+    setTimeout(()=>{
+      let mv;
+      if (aiLevel==='easy') mv = aiRandom(board,aiColor);
+      else if (aiLevel==='medium') mv = aiGreedy(board,aiColor);
+      else mv = aiHard(board,aiColor);
+      if (mv) doMove(mv.from,mv.to);
+      else { const r = checkGameResult(board,turn); if (r.over){ result=r; running=false; stopTimer(); render(); } }
+    }, 300);
+  }
+}
+
+/* timer */
+function startTimer(){ stopTimer(); timerInterval = setInterval(()=>{ if (!running || result.over) return; timeLeft[turn] = Math.max(0,timeLeft[turn]-1); if (timeLeft[turn]===0){ result={over:true,winner:turn==='r'?'b':'r', reason:'timeout'}; running=false; stopTimer(); } render(); }, 1000); }
+function stopTimer(){ if (timerInterval){ clearInterval(timerInterval); timerInterval=null; } }
+function formatTime(sec){ const m=Math.floor(sec/60), s=sec%60; return `${m}:${String(s).padStart(2,'0')}`; }
+
+/* UI wiring */
+modeEl.addEventListener('change', ()=>{ mode = modeEl.value; aiColorLabel.style.display = mode==='pve' ? 'inline-block' : 'none'; aiLevelLabel.style.display = mode==='pve' ? 'inline-block' : 'none'; });
+aiColorEl.addEventListener('change', ()=> aiColor = aiColorEl.value );
+aiLevelEl.addEventListener('change', ()=> aiLevel = aiLevelEl.value );
+btnStart.addEventListener('click', ()=>{ defaultTimeSec = Math.max(0, Number(timeMinEl.value) || 0)*60; timeLeft = { r: defaultTimeSec, b: defaultTimeSec }; board = initialBoard(); turn='r'; selected=null; legal=[]; lastMove=null; result={over:false}; mode = modeEl.value; aiColor = aiColorEl.value; aiLevel = aiLevelEl.value; moveStack=[]; redoStack=[]; running=true; startTimer(); saveAuto(); render(); maybeAiMove(); });
+btnPause.addEventListener('click', ()=>{ running = !running; btnPause.textContent = running ? 'Tạm dừng' : 'Tiếp tục'; });
+btnUndo.addEventListener('click', ()=>{ undoMove(); render(); });
+btnRedo.addEventListener('click', ()=>{ redoMove(); render(); });
+
+btnSave.addEventListener('click', ()=>{ localStorage.setItem('co_tuong_save', JSON.stringify(exportState())); alert('Đã lưu vào localStorage (co_tuong_save)'); });
+btnLoad.addEventListener('click', ()=>{ const s = localStorage.getItem('co_tuong_save'); if (!s){ alert('Không tìm thấy ván lưu'); return; } importState(JSON.parse(s)); render(); alert('Đã tải ván'); });
+btnExport.addEventListener('click', ()=>{ const data = JSON.stringify(exportState(),null,2); const blob = new Blob([data],{type:'application/json'}); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href=url; a.download='co_tuong_export.json'; a.click(); URL.revokeObjectURL(url); });
+btnImport.addEventListener('click', ()=>{ try{ const txt = importBox.value.trim(); if (!txt){ alert('Dán JSON vào ô rồi nhấn Import'); return; } const obj = JSON.parse(txt); importState(obj); render(); alert('Import thành công'); }catch(e){ alert('Import lỗi: '+e.message); } });
+
+/* autosave */
+function saveAuto(){ try{ localStorage.setItem('co_tuong_autosave', JSON.stringify(exportState())); }catch(e){} }
+function exportState(){ return { board: board, turn:turn, timeLeft:timeLeft, mode:mode, aiColor:aiColor, aiLevel:aiLevel, moveStack:moveStack, redoStack:redoStack, lastMove:lastMove, result:result }; }
+function importState(s){ board = s.board || initialBoard(); turn = s.turn || 'r'; timeLeft = s.timeLeft || { r: defaultTimeSec, b: defaultTimeSec }; mode = s.mode || 'pvp'; aiColor = s.aiColor || 'b'; aiLevel = s.aiLevel || 'medium'; moveStack = s.moveStack || []; redoStack = s.redoStack || []; lastMove = s.lastMove || null; result = s.result || { over:false }; modeEl.value = mode; aiColorEl.value = aiColor; aiLevelEl.value = aiLevel; aiColorLabel.style.display = mode==='pve' ? 'inline-block' : 'none'; aiLevelLabel.style.display = mode==='pve' ? 'inline-block' : 'none'; running = !result.over; if (running) startTimer(); else stopTimer(); saveAuto(); }
+
+/* try load autosave */
+function tryLoadAuto(){ const s = localStorage.getItem('co_tuong_autosave'); if (s){ try{ const obj = JSON.parse(s); if (confirm('Tìm thấy ván đã lưu tự động. Tải ván này?')){ importState(obj); } }catch(e){} } }
+
+/* init */
+function init(){
+  defaultTimeSec = Math.max(0, Number(timeMinEl.value) || 0)*60;
+  timeLeft = { r: defaultTimeSec, b: defaultTimeSec };
+  board = initialBoard();
+  turn = 'r'; selected=null; legal=[]; lastMove=null; result={over:false};
+  mode = modeEl.value; aiColor = aiColorEl.value; aiLevel = aiLevelEl.value;
+  moveStack=[]; redoStack=[];
+  createGrid();
+  tryLoadAuto();
+  render();
+  startTimer();
+  maybeAiMove();
+}
+init();
+
+</script>
+</body>
+</html>
